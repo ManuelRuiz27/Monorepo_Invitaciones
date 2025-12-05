@@ -80,14 +80,42 @@ let ScannerService = class ScannerService {
             scan: {
                 id: scan.id,
                 scannedAt: scan.scannedAt,
-                status: client_1.ScanStatus,
-                error: string
-            } > , []: ,
-            let, synced = 0,
-            let, failed = 0,
-            for(, offlineScan, of, dto) { }, : .scans
+                scannedBy: scan.scannedBy,
+            },
+            message: 'Acceso permitido',
         };
-        {
+    }
+    async getScanHistory(eventId) {
+        const scans = await this.prisma.scan.findMany({
+            where: { eventId },
+            include: {
+                invitation: {
+                    include: {
+                        guest: true,
+                    },
+                },
+            },
+            orderBy: { scannedAt: 'desc' },
+            take: 100,
+        });
+        return scans.map((scan) => ({
+            id: scan.id,
+            qrToken: scan.qrToken,
+            eventId: scan.eventId,
+            guestId: scan.invitation.guest.id,
+            guestName: scan.invitation.guest.fullName,
+            guestCount: scan.invitation.guest.guestCount,
+            status: scan.status,
+            scannedAt: scan.scannedAt,
+            scannedBy: scan.scannedBy,
+            synced: true,
+        }));
+    }
+    async syncOfflineScans(dto) {
+        const results = [];
+        let synced = 0;
+        let failed = 0;
+        for (const offlineScan of dto.scans) {
             try {
                 const result = await this.validateQR({
                     qrToken: offlineScan.qrToken,

@@ -1,5 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { ScanValidationDto } from './dto/scan-validation.dto';
+import { SyncScansDto } from './dto/sync-scans.dto';
+import { ScanStatus } from '@prisma/client';
 export declare class ScannerService {
     private prisma;
     constructor(prisma: PrismaService);
@@ -9,12 +11,6 @@ export declare class ScannerService {
         message: string;
         guest?: undefined;
         scan?: undefined;
-        let?: undefined;
-        synced?: undefined;
-        failed?: undefined;
-        for?: undefined;
-        ""?: undefined;
-        results?: undefined;
     } | {
         valid: boolean;
         status: "DUPLICATE";
@@ -26,14 +22,7 @@ export declare class ScannerService {
         };
         message: string;
         scan?: undefined;
-        let?: undefined;
-        synced?: undefined;
-        failed?: undefined;
-        for?: undefined;
-        ""?: undefined;
-        results?: undefined;
     } | {
-        [x: number]: any;
         valid: boolean;
         status: "VALID";
         guest: {
@@ -42,25 +31,34 @@ export declare class ScannerService {
             guestCount: number;
             inviteType: string;
         };
-        scan: boolean;
-        let: any;
+        scan: {
+            id: string;
+            scannedAt: Date;
+            scannedBy: string;
+        };
+        message: string;
+    }>;
+    getScanHistory(eventId: string): Promise<{
+        id: string;
+        qrToken: string;
+        eventId: string;
+        guestId: string;
+        guestName: string;
+        guestCount: number;
+        status: import(".prisma/client").$Enums.ScanStatus;
+        scannedAt: Date;
+        scannedBy: string;
+        synced: boolean;
+    }[]>;
+    syncOfflineScans(dto: SyncScansDto): Promise<{
         synced: number;
         failed: number;
-        for(: any, offlineScan: any, of: any, dto: any): any;
-        "": any;
-        message?: undefined;
-        results?: undefined;
-    } | {
-        synced: any;
-        failed: any;
-        results: any;
-        valid?: undefined;
-        status?: undefined;
-        message?: undefined;
-        guest?: undefined;
-        scan?: undefined;
-        let?: undefined;
-        for?: undefined;
-        ""?: undefined;
+        results: {
+            localId: string;
+            serverId?: string;
+            success: boolean;
+            status?: ScanStatus;
+            error?: string;
+        }[];
     }>;
 }

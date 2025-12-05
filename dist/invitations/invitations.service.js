@@ -58,117 +58,132 @@ let InvitationsService = class InvitationsService {
             });
         }));
         return {
-            async findOne(id) {
-                const invitation = await this.prisma.invitation.findUnique({
-                    where: { id },
-                    include: {
-                        guest: true,
-                        event: {
-                            select: {
-                                id: true,
-                                name: true,
-                                date: true,
-                                location: true,
-                            },
-                        },
-                    },
-                });
-                if (!invitation) {
-                    throw new common_1.NotFoundException(`Invitation with ID ${id} not found`);
-                }
-                return invitation;
-            },
-            async findByQRToken(qrToken) {
-                const invitation = await this.prisma.invitation.findUnique({
-                    where: { qrToken },
-                    include: {
-                        guest: true,
-                        event: {
-                            select: {
-                                id: true,
-                                name: true,
-                                date: true,
-                                location: true,
-                                description: true,
-                            },
-                        },
-                    },
-                });
-                if (!invitation) {
-                    throw new common_1.NotFoundException(`Invitation with QR token ${qrToken} not found`);
-                }
-                return invitation;
-            },
-            async send(sendDto) {
-                const invitations = await this.prisma.invitation.findMany({
-                    where: {
-                        id: { in: sendDto.invitationIds },
-                    },
-                    include: {
-                        guest: true,
-                    },
-                });
-                if (invitations.length !== sendDto.invitationIds.length) {
-                    throw new common_1.BadRequestException('Some invitations not found');
-                }
-                const updatedInvitations = await this.prisma.$transaction(invitations.map((invitation) => this.prisma.invitation.update({
-                    where: { id: invitation.id },
-                    data: {
-                        status: 'SENT',
-                        sentAt: new Date(),
-                    },
-                })));
-                return {
-                    message: `Successfully sent ${updatedInvitations.length} invitations`,
-                    count: updatedInvitations.length,
-                    method: sendDto.method || 'SMS',
-                    invitations: updatedInvitations,
-                };
-            },
-            async getInvitationStats(eventId) {
-                const totalInvitations = await this.prisma.invitation.count({
-                    where: { eventId },
-                });
-                const sentInvitations = await this.prisma.invitation.count({
-                    where: {
-                        eventId,
-                        status: 'SENT',
-                    },
-                });
-                const deliveredInvitations = await this.prisma.invitation.count({
-                    where: {
-                        eventId,
-                        status: 'DELIVERED',
-                    },
-                });
-                const pendingInvitations = await this.prisma.invitation.count({
-                    where: {
-                        eventId,
-                        status: 'PENDING',
-                    },
-                });
-                const failedInvitations = await this.prisma.invitation.count({
-                    where: {
-                        eventId,
-                        status: 'FAILED',
-                    },
-                });
-                return {
-                    totalInvitations,
-                    sentInvitations,
-                    deliveredInvitations,
-                    pendingInvitations,
-                    failedInvitations,
-                };
-            },
-            generateQRToken(eventId, guestId) {
-                const uuid = (0, uuid_1.v4)();
-                const timestamp = Date.now().toString(36);
-                const eventPrefix = eventId.substring(0, 8);
-                const guestPrefix = guestId.substring(0, 8);
-                return `EV-${eventPrefix}-${guestPrefix}-${timestamp}-${uuid.substring(0, 8)}`.toUpperCase();
-            }
+            message: `Successfully generated ${invitations.length} invitations`,
+            count: invitations.length,
+            invitations,
         };
+    }
+    async findAll(eventId) {
+        const invitations = await this.prisma.invitation.findMany({
+            where: { eventId },
+            include: {
+                guest: true,
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+        return invitations;
+    }
+    async findOne(id) {
+        const invitation = await this.prisma.invitation.findUnique({
+            where: { id },
+            include: {
+                guest: true,
+                event: {
+                    select: {
+                        id: true,
+                        name: true,
+                        date: true,
+                        location: true,
+                    },
+                },
+            },
+        });
+        if (!invitation) {
+            throw new common_1.NotFoundException(`Invitation with ID ${id} not found`);
+        }
+        return invitation;
+    }
+    async findByQRToken(qrToken) {
+        const invitation = await this.prisma.invitation.findUnique({
+            where: { qrToken },
+            include: {
+                guest: true,
+                event: {
+                    select: {
+                        id: true,
+                        name: true,
+                        date: true,
+                        location: true,
+                        description: true,
+                    },
+                },
+            },
+        });
+        if (!invitation) {
+            throw new common_1.NotFoundException(`Invitation with QR token ${qrToken} not found`);
+        }
+        return invitation;
+    }
+    async send(sendDto) {
+        const invitations = await this.prisma.invitation.findMany({
+            where: {
+                id: { in: sendDto.invitationIds },
+            },
+            include: {
+                guest: true,
+            },
+        });
+        if (invitations.length !== sendDto.invitationIds.length) {
+            throw new common_1.BadRequestException('Some invitations not found');
+        }
+        const updatedInvitations = await this.prisma.$transaction(invitations.map((invitation) => this.prisma.invitation.update({
+            where: { id: invitation.id },
+            data: {
+                status: 'SENT',
+                sentAt: new Date(),
+            },
+        })));
+        return {
+            message: `Successfully sent ${updatedInvitations.length} invitations`,
+            count: updatedInvitations.length,
+            method: sendDto.method || 'SMS',
+            invitations: updatedInvitations,
+        };
+    }
+    async getInvitationStats(eventId) {
+        const totalInvitations = await this.prisma.invitation.count({
+            where: { eventId },
+        });
+        const sentInvitations = await this.prisma.invitation.count({
+            where: {
+                eventId,
+                status: 'SENT',
+            },
+        });
+        const deliveredInvitations = await this.prisma.invitation.count({
+            where: {
+                eventId,
+                status: 'DELIVERED',
+            },
+        });
+        const pendingInvitations = await this.prisma.invitation.count({
+            where: {
+                eventId,
+                status: 'PENDING',
+            },
+        });
+        const failedInvitations = await this.prisma.invitation.count({
+            where: {
+                eventId,
+                status: 'FAILED',
+            },
+        });
+        return {
+            totalInvitations,
+            sentInvitations,
+            deliveredInvitations,
+            pendingInvitations,
+            failedInvitations,
+        };
+    }
+    generateQRToken(eventId, guestId) {
+        const uuid = (0, uuid_1.v4)();
+        const timestamp = Date.now().toString(36);
+        const eventPrefix = eventId.substring(0, 8);
+        const guestPrefix = guestId.substring(0, 8);
+        return `EV-${eventPrefix}-${guestPrefix}-${timestamp}-${uuid.substring(0, 8)}`.toUpperCase();
     }
 };
 exports.InvitationsService = InvitationsService;

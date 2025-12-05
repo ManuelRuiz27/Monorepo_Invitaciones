@@ -6,9 +6,8 @@ import {
     Param,
     UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiResponse, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiResponse, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { PaginationDto } from '../common/dto/pagination.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -50,16 +49,37 @@ export class ScannerController {
             },
         },
     })
-    description: 'Scans synced successfully',
-    schema: {
-        example: {
-            synced: 45,
-            failed: 5,
-            results: [],
+    @ApiResponse({ status: 400, description: 'Invalid QR or duplicate scan' })
+    validate(@Body() dto: ScanValidationDto) {
+        return this.scannerService.validateQR(dto);
+    }
+
+    @Get('history/:eventId')
+    @Roles(UserRole.STAFF, UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL)
+    @ApiOperation({ summary: 'Get scan history for an event' })
+    @ApiResponse({
+        status: 200,
+        description: 'Scan history retrieved successfully',
+    })
+    getHistory(@Param('eventId') eventId: string) {
+        return this.scannerService.getScanHistory(eventId);
+    }
+
+    @Post('sync')
+    @Roles(UserRole.STAFF, UserRole.PLANNER)
+    @ApiOperation({ summary: 'Sync offline scans' })
+    @ApiResponse({
+        status: 200,
+        description: 'Scans synced successfully',
+        schema: {
+            example: {
+                synced: 45,
+                failed: 5,
+                results: [],
+            },
         },
-    },
-})
-sync(@Body() dto: SyncScansDto) {
-    return this.scannerService.syncOfflineScans(dto);
-}
+    })
+    sync(@Body() dto: SyncScansDto) {
+        return this.scannerService.syncOfflineScans(dto);
+    }
 }

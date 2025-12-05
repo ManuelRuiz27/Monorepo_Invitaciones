@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ScanValidationDto } from './dto/scan-validation.dto';
 import { SyncScansDto } from './dto/sync-scans.dto';
 import { ScanStatus } from '@prisma/client';
-import { PaginationDto, createPaginatedResponse } from '../common/dto/pagination.dto';
 
 @Injectable()
 export class ScannerService {
@@ -81,13 +80,52 @@ export class ScannerService {
             scan: {
                 id: scan.id,
                 scannedAt: scan.scannedAt,
-                status?: ScanStatus;
-                error?: string;
-            } > =[];
-            let synced = 0;
-            let failed = 0;
+                scannedBy: scan.scannedBy,
+            },
+            message: 'Acceso permitido',
+        };
+    }
 
-            for(const offlineScan of dto.scans) {
+    async getScanHistory(eventId: string) {
+        const scans = await this.prisma.scan.findMany({
+            where: { eventId },
+            include: {
+                invitation: {
+                    include: {
+                        guest: true,
+                    },
+                },
+            },
+            orderBy: { scannedAt: 'desc' },
+            take: 100, // Limit to last 100 scans
+        });
+
+        return scans.map((scan) => ({
+            id: scan.id,
+            qrToken: scan.qrToken,
+            eventId: scan.eventId,
+            guestId: scan.invitation.guest.id,
+            guestName: scan.invitation.guest.fullName,
+            guestCount: scan.invitation.guest.guestCount,
+            status: scan.status,
+            scannedAt: scan.scannedAt,
+            scannedBy: scan.scannedBy,
+            synced: true,
+        }));
+    }
+
+    async syncOfflineScans(dto: SyncScansDto) {
+        const results: Array<{
+            localId: string;
+            serverId?: string;
+            success: boolean;
+            status?: ScanStatus;
+            error?: string;
+        }> = [];
+        let synced = 0;
+        let failed = 0;
+
+        for (const offlineScan of dto.scans) {
             try {
                 const result = await this.validateQR({
                     qrToken: offlineScan.qrToken,

@@ -12,7 +12,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EventsService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
-const update_event_dto_1 = require("./dto/update-event.dto");
 let EventsService = class EventsService {
     prisma;
     constructor(prisma) {
@@ -35,118 +34,128 @@ let EventsService = class EventsService {
                         fullName: true,
                     },
                 },
-                select: {
-                    guests: true,
-                    invitations: true,
-                    scans: true,
+            },
+        });
+        return event;
+    }
+    async findAll(plannerId) {
+        const where = plannerId ? { plannerId, active: true } : { active: true };
+        const events = await this.prisma.event.findMany({
+            where,
+            include: {
+                planner: {
+                    select: {
+                        id: true,
+                        email: true,
+                        fullName: true,
+                    },
+                },
+                _count: {
+                    select: {
+                        guests: true,
+                        invitations: true,
+                        scans: true,
+                    },
                 },
             },
-        }, orderBy, {
-            date: 'desc',
+            orderBy: {
+                date: 'desc',
+            },
         });
+        return events;
     }
-    ;
+    async findOne(id, userId) {
+        const event = await this.prisma.event.findUnique({
+            where: { id },
+            include: {
+                planner: {
+                    select: {
+                        id: true,
+                        email: true,
+                        fullName: true,
+                    },
+                },
+                _count: {
+                    select: {
+                        guests: true,
+                        invitations: true,
+                        scans: true,
+                    },
+                },
+            },
+        });
+        if (!event) {
+            throw new common_1.NotFoundException(`Event with ID ${id} not found`);
+        }
+        if (userId && event.plannerId !== userId) {
+            throw new common_1.ForbiddenException('You do not have access to this event');
+        }
+        return event;
+    }
+    async update(id, updateEventDto, userId) {
+        await this.findOne(id, userId);
+        const updateData = {
+            ...updateEventDto,
+        };
+        if (updateEventDto.date) {
+            updateData.date = new Date(updateEventDto.date);
+        }
+        const event = await this.prisma.event.update({
+            where: { id },
+            data: updateData,
+            include: {
+                planner: {
+                    select: {
+                        id: true,
+                        email: true,
+                        fullName: true,
+                    },
+                },
+            },
+        });
+        return event;
+    }
+    async remove(id, userId) {
+        await this.findOne(id, userId);
+        const event = await this.prisma.event.update({
+            where: { id },
+            data: { active: false },
+        });
+        return { message: 'Event deleted successfully', event };
+    }
+    async getEventStats(eventId) {
+        const stats = await this.prisma.event.findUnique({
+            where: { id: eventId },
+            select: {
+                _count: {
+                    select: {
+                        guests: true,
+                        invitations: true,
+                        scans: true,
+                    },
+                },
+            },
+        });
+        if (!stats) {
+            throw new common_1.NotFoundException(`Event with ID ${eventId} not found`);
+        }
+        const confirmedGuests = await this.prisma.guest.count({
+            where: {
+                eventId,
+                rsvpStatus: 'CONFIRMED',
+            },
+        });
+        return {
+            totalGuests: stats._count.guests,
+            totalInvitations: stats._count.invitations,
+            totalScans: stats._count.scans,
+            confirmedGuests,
+        };
+    }
 };
 exports.EventsService = EventsService;
 exports.EventsService = EventsService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], EventsService);
-return events;
-async;
-findOne(id, string, userId ?  : string);
-{
-    const event = await this.prisma.event.findUnique({
-        where: { id },
-        include: {
-            planner: {
-                select: {
-                    id: true,
-                    email: true,
-                    fullName: true,
-                },
-            },
-            _count: {
-                select: {
-                    guests: true,
-                    invitations: true,
-                    scans: true,
-                },
-            },
-        },
-    });
-    if (!event) {
-        throw new common_1.NotFoundException(`Event with ID ${id} not found`);
-    }
-    if (userId && event.plannerId !== userId) {
-        throw new common_1.ForbiddenException('You do not have access to this event');
-    }
-    return event;
-}
-async;
-update(id, string, updateEventDto, update_event_dto_1.UpdateEventDto, userId ?  : string);
-{
-    await this.findOne(id, userId);
-    const updateData = {
-        ...updateEventDto,
-    };
-    if (updateEventDto.date) {
-        updateData.date = new Date(updateEventDto.date);
-    }
-    const event = await this.prisma.event.update({
-        where: { id },
-        data: updateData,
-        include: {
-            planner: {
-                select: {
-                    id: true,
-                    email: true,
-                    fullName: true,
-                },
-            },
-        },
-    });
-    return event;
-}
-async;
-remove(id, string, userId ?  : string);
-{
-    await this.findOne(id, userId);
-    const event = await this.prisma.event.update({
-        where: { id },
-        data: { active: false },
-    });
-    return { message: 'Event deleted successfully', event };
-}
-async;
-getEventStats(eventId, string);
-{
-    const stats = await this.prisma.event.findUnique({
-        where: { id: eventId },
-        select: {
-            _count: {
-                select: {
-                    guests: true,
-                    invitations: true,
-                    scans: true,
-                },
-            },
-        },
-    });
-    if (!stats) {
-        throw new common_1.NotFoundException(`Event with ID ${eventId} not found`);
-    }
-    const confirmedGuests = await this.prisma.guest.count({
-        where: {
-            eventId,
-            rsvpStatus: 'CONFIRMED',
-        },
-    });
-    return {
-        totalGuests: stats._count.guests,
-        totalInvitations: stats._count.invitations,
-        totalScans: stats._count.scans,
-        confirmedGuests,
-    };
-}
 //# sourceMappingURL=events.service.js.map

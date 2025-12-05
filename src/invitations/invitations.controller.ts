@@ -6,8 +6,7 @@ import {
     Param,
     UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiResponse, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { PaginationDto } from '../common/dto/pagination.dto';
+import { ApiTags, ApiResponse, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -41,6 +40,27 @@ export class InvitationsController {
     @ApiResponse({ status: 404, description: 'Event not found' })
     generate(
         @Param('eventId') eventId: string,
+        @Body() generateDto: GenerateInvitationsDto,
+    ) {
+        return this.invitationsService.generate(eventId, generateDto);
+    }
+
+    @Get('events/:eventId/invitations')
+    @Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL)
+    @ApiOperation({ summary: 'Get all invitations for an event' })
+    @ApiResponse({
+        status: 200,
+        description: 'Invitations retrieved successfully',
+    })
+    findAll(@Param('eventId') eventId: string) {
+        return this.invitationsService.findAll(eventId);
+    }
+
+    @Get('events/:eventId/invitations/stats')
+    @Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL)
+    @ApiOperation({ summary: 'Get invitation statistics for an event' })
+    @ApiResponse({
+        status: 200,
         description: 'Invitation stats retrieved successfully',
         schema: {
             example: {
@@ -52,51 +72,51 @@ export class InvitationsController {
             },
         },
     })
-getStats(@Param('eventId') eventId: string) {
-    return this.invitationsService.getInvitationStats(eventId);
-}
+    getStats(@Param('eventId') eventId: string) {
+        return this.invitationsService.getInvitationStats(eventId);
+    }
 
-@Get('invitations/:id')
-@Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL)
-@ApiOperation({ summary: 'Get invitation by ID' })
-@ApiResponse({
-    status: 200,
-    description: 'Invitation retrieved successfully',
-})
-@ApiResponse({ status: 404, description: 'Invitation not found' })
-findOne(@Param('id') id: string) {
-    return this.invitationsService.findOne(id);
-}
+    @Get('invitations/:id')
+    @Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL)
+    @ApiOperation({ summary: 'Get invitation by ID' })
+    @ApiResponse({
+        status: 200,
+        description: 'Invitation retrieved successfully',
+    })
+    @ApiResponse({ status: 404, description: 'Invitation not found' })
+    findOne(@Param('id') id: string) {
+        return this.invitationsService.findOne(id);
+    }
 
-@Get('invitations/qr/:qrToken')
-@Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL, UserRole.STAFF)
-@ApiOperation({ summary: 'Get invitation by QR token (public)' })
-@ApiResponse({
-    status: 200,
-    description: 'Invitation retrieved successfully',
-})
-@ApiResponse({ status: 404, description: 'Invitation not found' })
-findByQRToken(@Param('qrToken') qrToken: string) {
-    return this.invitationsService.findByQRToken(qrToken);
-}
+    @Get('invitations/qr/:qrToken')
+    @Roles(UserRole.PLANNER, UserRole.DIRECTOR_GLOBAL, UserRole.STAFF)
+    @ApiOperation({ summary: 'Get invitation by QR token (public)' })
+    @ApiResponse({
+        status: 200,
+        description: 'Invitation retrieved successfully',
+    })
+    @ApiResponse({ status: 404, description: 'Invitation not found' })
+    findByQRToken(@Param('qrToken') qrToken: string) {
+        return this.invitationsService.findByQRToken(qrToken);
+    }
 
-@Post('invitations/send')
-@Roles(UserRole.PLANNER)
-@ApiOperation({ summary: 'Send invitations via SMS/Email/WhatsApp' })
-@ApiResponse({
-    status: 200,
-    description: 'Invitations sent successfully',
-    schema: {
-        example: {
-            message: 'Successfully sent 50 invitations',
-            count: 50,
-            method: 'SMS',
-            invitations: [],
+    @Post('invitations/send')
+    @Roles(UserRole.PLANNER)
+    @ApiOperation({ summary: 'Send invitations via SMS/Email/WhatsApp' })
+    @ApiResponse({
+        status: 200,
+        description: 'Invitations sent successfully',
+        schema: {
+            example: {
+                message: 'Successfully sent 50 invitations',
+                count: 50,
+                method: 'SMS',
+                invitations: [],
+            },
         },
-    },
-})
-@ApiResponse({ status: 400, description: 'Invalid request' })
-send(@Body() sendDto: SendInvitationsDto) {
-    return this.invitationsService.send(sendDto);
-}
+    })
+    @ApiResponse({ status: 400, description: 'Invalid request' })
+    send(@Body() sendDto: SendInvitationsDto) {
+        return this.invitationsService.send(sendDto);
+    }
 }
